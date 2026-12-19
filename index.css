@@ -1,0 +1,303 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Cairo Font - Local */
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Cairo-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Cairo-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/Cairo-Black.ttf') format('truetype');
+}
+
+/* Main App Styles */
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Custom scrollbar for a premium look */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+@media print {
+  @page {
+    size: A4;
+  }
+  body, .app-shell, .bg-white, .bg-slate-50, .bg-gray-50 {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+}
+
+/* =========================================================
+   App Color Themes (Non-White Comfortable Palettes)
+   ========================================================= */
+:root,
+html.theme-ocean {
+  --app-bg: #b8cbe0;
+  --app-surface: #d5e2f0;
+  --app-surface-alt: #c5d6ea;
+  --app-sidebar: #cddced;
+  --app-border: #9fb8d6;
+  --app-text: #0f172a;
+  --app-muted: #334155;
+  --app-accent: #1d4ed8;
+  --app-accent-deep: #1e3a8a;
+}
+
+html.theme-emerald {
+  --app-bg: #b5d1c3;
+  --app-surface: #d2e6dc;
+  --app-surface-alt: #c2dcd0;
+  --app-sidebar: #cae2d6;
+  --app-border: #97bfa9;
+  --app-text: #0b1f16;
+  --app-muted: #29483a;
+  --app-accent: #047857;
+  --app-accent-deep: #064e3b;
+}
+
+html.theme-warm {
+  --app-bg: #d4c4aa;
+  --app-surface: #e8decb;
+  --app-surface-alt: #dfd1b8;
+  --app-sidebar: #e4d8c3;
+  --app-border: #bfa986;
+  --app-text: #241d13;
+  --app-muted: #524636;
+  --app-accent: #b45309;
+  --app-accent-deep: #78350f;
+}
+
+html.theme-indigo {
+  --app-bg: #bfc3e3;
+  --app-surface: #dadcf2;
+  --app-surface-alt: #ccd0ec;
+  --app-sidebar: #d3d6ef;
+  --app-border: #a2a7d6;
+  --app-text: #141633;
+  --app-muted: #3b4069;
+  --app-accent: #4338ca;
+  --app-accent-deep: #312e81;
+}
+
+html.theme-rose {
+  --app-bg: #dec0cb;
+  --app-surface: #f0dbe3;
+  --app-surface-alt: #e7ccd6;
+  --app-sidebar: #ecd4dd;
+  --app-border: #c99eae;
+  --app-text: #2b101b;
+  --app-muted: #5e3847;
+  --app-accent: #be123c;
+  --app-accent-deep: #881337;
+}
+
+html.theme-teal {
+  --app-bg: #b2d7dc;
+  --app-surface: #d0eaee;
+  --app-surface-alt: #c0e1e6;
+  --app-sidebar: #c8e6ea;
+  --app-border: #8ec2c9;
+  --app-text: #0b2226;
+  --app-muted: #2b4f54;
+  --app-accent: #0f766e;
+  --app-accent-deep: #134e4a;
+}
+
+html.theme-violet {
+  --app-bg: #cebce0;
+  --app-surface: #e6daf2;
+  --app-surface-alt: #dacbe9;
+  --app-sidebar: #e0d3ee;
+  --app-border: #b399cf;
+  --app-text: #201030;
+  --app-muted: #4b3661;
+  --app-accent: #7e22ce;
+  --app-accent-deep: #581c87;
+}
+
+html.theme-slate {
+  --app-bg: #c2cad4;
+  --app-surface: #dce1e8;
+  --app-surface-alt: #ced5de;
+  --app-sidebar: #d5dbe3;
+  --app-border: #a3aebd;
+  --app-text: #0f172a;
+  --app-muted: #374151;
+  --app-accent: #334155;
+  --app-accent-deep: #1e293b;
+}
+
+html.theme-olive {
+  --app-bg: #c7d1b4;
+  --app-surface: #e0e7d3;
+  --app-surface-alt: #d3dcc2;
+  --app-sidebar: #dae2ca;
+  --app-border: #a9b88e;
+  --app-text: #1b220f;
+  --app-muted: #424d30;
+  --app-accent: #4d7c0f;
+  --app-accent-deep: #365314;
+}
+
+html.theme-dark {
+  --app-bg: #0b1220;
+  --app-surface: #141e30;
+  --app-surface-alt: #1b273d;
+  --app-sidebar: #101929;
+  --app-border: #26354d;
+  --app-text: #f1f5f9;
+  --app-muted: #94a3b8;
+  --app-accent: #1d4ed8;
+  --app-accent-deep: #1e3a8a;
+}
+
+html.theme-dark-emerald {
+  --app-bg: #071712;
+  --app-surface: #0f261e;
+  --app-surface-alt: #163329;
+  --app-sidebar: #0b1f18;
+  --app-border: #214739;
+  --app-text: #ecfdf5;
+  --app-muted: #86efac;
+  --app-accent: #047857;
+  --app-accent-deep: #064e3b;
+}
+
+html.theme-dark-purple {
+  --app-bg: #130c1f;
+  --app-surface: #1e1430;
+  --app-surface-alt: #281c3f;
+  --app-sidebar: #181028;
+  --app-border: #3b2a5c;
+  --app-text: #f5f3ff;
+  --app-muted: #c4b5fd;
+  --app-accent: #7e22ce;
+  --app-accent-deep: #581c87;
+}
+
+html.theme-dark-charcoal {
+  --app-bg: #0d0e11;
+  --app-surface: #17191e;
+  --app-surface-alt: #20232a;
+  --app-sidebar: #121317;
+  --app-border: #2e323d;
+  --app-text: #f3f4f6;
+  --app-muted: #9ca3af;
+  --app-accent: #3f3f46;
+  --app-accent-deep: #27272a;
+}
+
+html.theme-dark-wine {
+  --app-bg: #1a0d12;
+  --app-surface: #29151c;
+  --app-surface-alt: #361d26;
+  --app-sidebar: #221117;
+  --app-border: #4d2a37;
+  --app-text: #fff1f2;
+  --app-muted: #fda4af;
+  --app-accent: #be123c;
+  --app-accent-deep: #881337;
+}
+
+@media screen {
+  body {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+  }
+
+  .app-shell {
+    background-color: var(--app-bg) !important;
+    color: var(--app-text) !important;
+  }
+
+  .app-shell .bg-white {
+    background-color: var(--app-surface) !important;
+  }
+
+  .app-shell .bg-slate-50,
+  .app-shell .bg-gray-50 {
+    background-color: var(--app-surface-alt) !important;
+  }
+
+  .app-shell aside {
+    background-color: var(--app-sidebar) !important;
+    border-color: var(--app-border) !important;
+  }
+
+  .app-shell .border-slate-100,
+  .app-shell .border-slate-200,
+  .app-shell .border-gray-100,
+  .app-shell .border-gray-200 {
+    border-color: var(--app-border) !important;
+  }
+
+  html.dark .app-shell .text-slate-900,
+  html.dark .app-shell .text-slate-800,
+  html.dark .app-shell .text-gray-900,
+  html.dark .app-shell .text-gray-800 {
+    color: #f1f5f9 !important;
+  }
+
+  html.dark .app-shell .text-slate-700,
+  html.dark .app-shell .text-slate-600,
+  html.dark .app-shell .text-gray-700,
+  html.dark .app-shell .text-gray-600 {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark .app-shell .text-slate-500,
+  html.dark .app-shell .text-slate-400,
+  html.dark .app-shell .text-gray-500,
+  html.dark .app-shell .text-gray-400 {
+    color: #94a3b8 !important;
+  }
+
+  html.dark .app-shell input:not([type="checkbox"]):not([type="radio"]),
+  html.dark .app-shell select,
+  html.dark .app-shell textarea {
+    background-color: var(--app-bg) !important;
+    color: #f1f5f9 !important;
+    border-color: var(--app-border) !important;
+  }
+}

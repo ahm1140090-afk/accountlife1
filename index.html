@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <!-- SheetJS for Excel import/export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- PWA additions -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#ffffff" />
+
+  <title>برنامج سويك المحاسبي الذكي</title>
+  <!-- Tailwind CSS and Cairo font are bundled locally via Vite -->
+
+  <link rel="stylesheet" href="/src/base.css" />
+
+  <script>
+    // Global Error Logger for Debugging white screens
+    window.onerror = function (msg, url, line, col, error) {
+      const errorMsg = "Error: " + msg + "\nURL: " + url + "\nLine: " + line + "\nColumn: " + col + (error ? "\nStack: " + error.stack : "");
+      console.error(errorMsg);
+      // If we are in production and have a white screen, alert the error
+      if (window.location.protocol === 'file:') {
+        alert("حدث خطأ أثناء تشغيل التطبيق:\n\n" + msg);
+      }
+      return false;
+    };
+    window.addEventListener('unhandledrejection', function (event) {
+      console.error('Unhandled rejection:', event.reason);
+      if (window.location.protocol === 'file:') {
+        alert("حدث خطأ (Promise): " + event.reason);
+      }
+    });
+  </script>
+
+  <script>
+    // Global Helper Functions (plain script so window assignments work in all environments)
+
+    // ensurePdfLibsLoaded: no-op here — libs are imported in index.tsx and assigned to window
+    window.ensurePdfLibsLoaded = async () => { /* libs loaded at startup via index.tsx */ };
+
+    window.handlePrint = (id) => {
+      const printContent = document.getElementById(id);
+      if (!printContent) return;
+
+      // Check for Desktop wrapped environments (Tauri or Electron)
+      const isDesktop = !!window.__TAURI__ || navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:';
+      
+      if (isDesktop) {
+        // Desktop workaround: Inject printing styles to hide everything except the target element
+        const style = document.createElement('style');
+        style.id = 'desktop-print-style';
+        const isDetailView = id.includes('-detail') || id.includes('-report') || id.includes('-profile');
+        style.innerHTML = `
+          @media print {
+            html, body { overflow: visible !important; height: auto !important; background: white !important; }
+            .fixed, .overflow-y-auto, .overflow-hidden, .backdrop-blur-sm, .backdrop-blur { 
+              position: static !important; 
+              overflow: visible !important; 
+              filter: none !important; 
+              backdrop-filter: none !important; 
+              transform: none !important; 
+            }
+            body * { visibility: hidden !important; }
+            #${id}, #${id} * { visibility: visible !important; }
+            #${id} { position: absolute; left: 0; top: 0; width: 100%; max-width: 100%; margin: 0 auto; box-sizing: border-box; }
+            .no-print { display: none !important; }
+            .no-print-capture { display: none !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            ${isDetailView ? `
+            @page { size: A4 portrait; margin: 1cm; }
+            #${id} { padding: 12px !important; font-size: 13pt !important; }
+            #${id} h1 { font-size: 20pt !important; }
+            #${id} h2.invoice-watermark { font-size: 28pt !important; }
+            #${id} table { font-size: 11pt !important; width: 100% !important; }
+            #${id} th, #${id} td { padding: 6px 10px !important; }
+            #${id} .text-3xl { font-size: 18pt !important; }
+            #${id} .text-2xl { font-size: 15pt !important; }
+            #${id} .text-base { font-size: 11pt !important; }
+            #${id} .text-sm { font-size: 10pt !important; }
+            #${id} .text-xs { font-size: 9pt !important; }
+            #${id} .mb-8 { margin-bottom: 10px !important; }
+            #${id} .mb-12 { margin-bottom: 14px !important; }
+            #${id} .mt-12 { margin-top: 14px !important; }
+            #${id} .gap-8 { gap: 10px !important; }
+            #${id} .p-6, #${id} .sm\\:p-10 { padding: 10px !important; }
+            #${id} .p-5 { padding: 8px !important; }
+            #${id} .py-4 { padding-top: 6px !important; padding-bottom: 6px !important; }
+            ` : '@page { size: A4 portrait; margin: 1cm; }'}
+          }
+        `;
+        document.head.appendChild(style);
+        setTimeout(() => {
+          window.print();
+          // Cleanup after the print dialog resolves
+          setTimeout(() => {
+            const injectedStyle = document.getElementById('desktop-print-style');
+            if (injectedStyle) document.head.removeChild(injectedStyle);
+          }, 1000);
+        }, 100);
+        return;
+      }
+      
+      // Capture all stylesheets from the main document
+      let styles = '';
+      for (const sheet of document.styleSheets) {
+        try {
+          for (const rule of sheet.cssRules) {
+            styles += rule.cssText;
+          }
+        } catch (e) {
+          // Fallback if cross-origin or other issues with accessing sheet.cssRules
+          if (sheet.href) {
+            styles += `@import url("${sheet.href}");`;
+          }
+        }
+      }
+
+      const isDetailView = id.includes('-detail') || id.includes('-report') || id.includes('-profile');
+      const printStyles = `
+            <style>
+                ${styles}
+                body { font-family: Cairo, sans-serif !important; direction: rtl !important; background: white !important; }
+                .no-print { display: none !important; }
+                .no-print-capture { display: none !important; }
+                * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                ${isDetailView ? `
+                @page { size: A4 portrait; margin: 1cm; }
+                body { padding: 0 !important; margin: 0 !important; font-size: 13pt !important; }
+                h1 { font-size: 20pt !important; }
+                h2.invoice-watermark { font-size: 28pt !important; }
+                table { font-size: 11pt !important; width: 100% !important; }
+                th, td { padding: 6px 10px !important; }
+                .text-3xl { font-size: 18pt !important; }
+                .text-2xl { font-size: 15pt !important; }
+                .text-base { font-size: 11pt !important; }
+                .text-sm { font-size: 10pt !important; }
+                .text-xs { font-size: 9pt !important; }
+                .mb-8 { margin-bottom: 10px !important; }
+                .mb-12 { margin-bottom: 14px !important; }
+                .mt-12 { margin-top: 14px !important; }
+                .gap-8 { gap: 10px !important; }
+                .p-6, .sm\\:p-10 { padding: 10px !important; }
+                .p-5 { padding: 8px !important; }
+                .py-4 { padding-top: 6px !important; padding-bottom: 6px !important; }
+                ` : '@page { size: A4 portrait; margin: 1cm; }'}
+            </style>
+        `.replace('</style>', '<\/style>');
+
+      let iframe = document.getElementById('__print_iframe__');
+      if (!iframe) {
+        iframe = document.createElement('iframe');
+        iframe.id = '__print_iframe__';
+        iframe.style.cssText = 'position:fixed;top:-10000px;left:-10000px;width:1px;height:1px;border:none;';
+        document.body.appendChild(iframe);
+      }
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write('<h' + 'tml dir="rtl"><h' + 'ead><t' + 'itle>طباعة تقرير</t' + 'itle>' + printStyles + '</h' + 'ead><b' + 'ody>');
+      doc.write(printContent.innerHTML);
+      doc.write('</b' + 'ody></h' + 'tml>');
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      }, 600);
+    };
+
+    window.handleExportCSV = (data, headers, fileName) => {
+      const headerRow = Object.values(headers).join(',');
+      const rows = data.map(row =>
+        Object.keys(headers).map(key => {
+          let cell = row[key] === null || row[key] === undefined ? '' : row[key];
+          return `"${cell.toString().replace(/"/g, '""')}"`;
+        }).join(',')
+      );
+      const csvContent = "\ufeff" + [headerRow, ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `${fileName}_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+
+    // =============================================
+    // Excel Export (SheetJS)
+    // =============================================
+    window.handleExportExcel = (data, headers, fileName) => {
+      if (typeof XLSX === 'undefined') {
+        alert('جاري تحميل مكتبة Excel، يرجى المحاولة مرة أخرى.');
+        return;
+      }
+      const keys = Object.keys(headers);
+      const arabicHeaders = Object.values(headers);
+
+      // Build rows array
+      const wsData = [arabicHeaders];
+      data.forEach(row => {
+        const rowArr = keys.map(k => {
+          const val = row[k];
+          return val === null || val === undefined ? '' : val;
+        });
+        wsData.push(rowArr);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+      // Auto column width
+      const colWidths = arabicHeaders.map((h, i) => {
+        let max = String(h).length;
+        data.forEach(row => {
+          const v = String(row[keys[i]] ?? '');
+          if (v.length > max) max = v.length;
+        });
+        return { wch: Math.min(max + 4, 40) };
+      });
+      ws['!cols'] = colWidths;
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'البيانات');
+      const dateStr = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(wb, `${fileName}_${dateStr}.xlsx`);
+    };
+
+    // =============================================
+    // Excel Import (SheetJS) - reads .xlsx/.xls/.csv
+    // returns array of row objects with header keys
+    // =============================================
+    // Convert Excel serial date number to "YYYY-MM-DD" using pure arithmetic (no JS Date = no timezone issue)
+    window.excelSerialToDateStr = (serial) => {
+      // Excel epoch: Jan 0, 1900 (serial 1 = Jan 1 1900). Also Excel has a leap year bug for 1900.
+      const days = Math.floor(serial) - 1; // adjust: serial 1 = day 0 = 1900-01-01
+      // Use a known anchor: serial 25569 = 1970-01-01 (Unix epoch)
+      const unixDays = days - 25569;
+      const ms = unixDays * 86400000; // days to milliseconds
+      // Use UTC methods to avoid any local timezone offset
+      const d = new Date(ms);
+      const yyyy = d.getUTCFullYear();
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      return yyyy + '-' + mm + '-' + dd;
+    };
+
+    window.handleImportExcel = (file, callback) => {
+      if (typeof XLSX === 'undefined') {
+        alert('جاري تحميل مكتبة Excel، يرجى المحاولة مرة أخرى.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const arrayBuffer = e.target.result;
+          const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+
+          // Pass 1: raw:true to get actual cell values (serial numbers for dates)
+          const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: true });
+          // Pass 2: raw:false to get formatted strings (for non-date cells)
+          const fmtData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
+
+          if (!rawData || rawData.length < 2) {
+            alert('الملف فارغ أو لا يحتوي على بيانات كافية.');
+            return;
+          }
+
+          const headers = rawData[0].map(h => String(h ?? '').trim());
+
+          // Identify which columns have date cells by checking header names or explicit cell date properties
+          const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+          const dateCols = new Set();
+          for (let C = range.s.c; C <= range.e.c; C++) {
+            const hName = String(headers[C] ?? '').trim().toLowerCase();
+            const isAmountOrNumHeader = /مبلغ|amount|قيمة|سعر|total|price|cost|رصيد|صافي|مدين|دائن|كمية|عدد|رقم|كود|رمز/i.test(hName);
+            
+            if (isAmountOrNumHeader) {
+              // Never treat financial or numeric columns as dates
+              continue;
+            }
+
+            const isDateHeader = /تاريخ|date|time|issue|bill|hire|termination|created|updated/i.test(hName);
+            if (isDateHeader) {
+              dateCols.add(C);
+            } else {
+              // Sample rows to check if cells are explicitly formatted as dates in Excel
+              for (let R = range.s.r + 1; R <= Math.min(range.s.r + 10, range.e.r); R++) {
+                const addr = XLSX.utils.encode_cell({ r: R, c: C });
+                const cell = worksheet[addr];
+                if (cell) {
+                  if (cell.t === 'd') {
+                    dateCols.add(C);
+                    break;
+                  } else if (cell.t === 'n' && cell.z) {
+                    const zLower = String(cell.z).toLowerCase();
+                    // Match explicit date format codes in Excel (e.g. yyyy-mm-dd, dd/mm/yyyy, etc.)
+                    if (/yyyy|yy[\/\.\-]mm|mm[\/\.\-]dd|dd[\/\.\-]mm|yyyy[\/\.\-]m/.test(zLower)) {
+                      dateCols.add(C);
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          const rows = rawData.slice(1).map((row, ri) => {
+            const fmtRow = fmtData[ri + 1] || [];
+            const obj = {};
+            headers.forEach((h, i) => {
+              const rawVal = row[i];
+              let val;
+              if (dateCols.has(i) && typeof rawVal === 'number' && rawVal > 1) {
+                // It's an Excel date serial — convert without timezone issues
+                val = window.excelSerialToDateStr(rawVal);
+              } else {
+                val = String(fmtRow[i] ?? rawVal ?? '').trim();
+              }
+              obj[h] = val;
+            });
+            return obj;
+          }).filter(row => Object.values(row).some(v => v !== ''));
+          callback(headers, rows);
+        } catch (err) {
+          console.error('Excel parse error:', err);
+          alert('حدث خطأ أثناء قراءة الملف. تأكد أن الملف بصيغة Excel أو CSV صحيحة.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    };
+
+
+  </script>
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900">
+  <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').then(registration => {
+          console.log('ServiceWorker registration successful with scope: ', registration.scope);
+        }, err => {
+          console.log('ServiceWorker registration failed: ', err);
+        });
+      });
+    }
+  </script>
+</body>
+
+</html>
